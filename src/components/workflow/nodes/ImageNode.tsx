@@ -1,0 +1,94 @@
+"use client";
+
+import { memo, useRef, useState } from "react";
+import { Handle, Position, NodeProps, Node } from "@xyflow/react";
+import { Button } from "@/components/ui/button";
+import { useWorkflowStore } from "@/store/workflowStore";
+import { ImageNodeData } from "@/types/workflow";
+import { Image as ImageIcon, Upload, X } from "lucide-react";
+
+function ImageNode({ id, data }: NodeProps<Node<ImageNodeData>>) {
+  const updateNodeData = useWorkflowStore((state) => state.updateNodeData);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<string | undefined>(data.previewUrl);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = reader.result as string;
+        setPreview(base64);
+        updateNodeData(id, {
+          previewUrl: base64,
+          imageUrl: base64,
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemove = () => {
+    setPreview(undefined);
+    updateNodeData(id, { previewUrl: undefined, imageUrl: undefined });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  return (
+    <div className="bg-card border-2 border-border rounded-lg shadow-lg min-w-70">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/50">
+        <ImageIcon className="w-4 h-4 text-muted-foreground" />
+        <span className="text-sm font-medium">{data.label}</span>
+      </div>
+
+      <div className="p-4">
+        {preview ? (
+          <div className="relative">
+            <img
+              src={preview}
+              alt="Preview"
+              className="w-full h-48 object-cover rounded-md"
+            />
+            <Button
+              size="icon"
+              variant="destructive"
+              className="absolute top-2 right-2"
+              onClick={handleRemove}
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+        ) : (
+          <div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Upload Image
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <Handle
+        type="source"
+        position={Position.Right}
+        id="output"
+        className="bg-cyan-500! border-cyan-300!"
+      />
+    </div>
+  );
+}
+
+export default memo(ImageNode);
