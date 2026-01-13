@@ -3,11 +3,6 @@
 import { useState } from "react";
 
 import {
-  Calendar,
-  Home,
-  Inbox,
-  Search,
-  Settings,
   ClockFading,
   ChevronDown,
   Type,

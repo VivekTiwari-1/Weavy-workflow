@@ -88,7 +88,7 @@ function FlowCanvas() {
           size={1}
           color="#2a2a2a"
         />
-        <Controls />
+        <Controls className="bg-secondary!" />
         <MiniMap
           nodeColor={(node) => {
             switch (node.type) {

@@ -33,6 +33,8 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
 
     const incomingEdges = edges.filter((edge) => edge.target === id);
 
+    // console.log("Incoming edges: ", incomingEdges);
+
     incomingEdges.forEach((edge) => {
       const sourceNode = nodes.find((n) => n.id === edge.source);
       if (!sourceNode) return;
@@ -54,6 +56,8 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
       }
     });
 
+    console.log("Collected inputs: ", { systemPrompt, userMessage, images });
+
     return { systemPrompt, userMessage, images };
   };
 
@@ -67,6 +71,8 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
       });
       return;
     }
+
+    // console.log("Input: ", systemPrompt);
 
     setIsRunning(true);
     updateNodeData(id, {
@@ -88,6 +94,8 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
       });
 
       const result = await response.json();
+
+      // console.log(result);
 
       if (!response.ok) {
         throw new Error(result.error || "Failed to execute LLM");
@@ -117,16 +125,34 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
 
       <div className="p-4 space-y-4">
         <div>
-          <label className="text-xs text-muted-foreground mb-2 block">
-            Model
-          </label>
+          {/* Content */}
+          <div className="text-sm text-muted-foreground mb-4 min-h-20 border border-secondary p-2">
+            {data.result ? (
+              <div className="">
+                <p className="text-xs text-muted-foreground mb-2">Result:</p>
+                <p className="text-sm text-foreground whitespace-pre-wrap">
+                  {data.result}
+                </p>
+              </div>
+            ) : (
+              <p>The generated text will appear here</p>
+            )}
+          </div>
+
+          {data.error && (
+            <div className="mb-4 p-3 bg-destructive/10 rounded-md border border-destructive">
+              <p className="text-xs text-destructive mb-1">Error:</p>
+              <p className="text-sm text-destructive">{data.error}</p>
+            </div>
+          )}
+
           <Select value={data.model} onValueChange={handleModelChange}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="gemini-1.5-flash">Gemini 1.5 Flash</SelectItem>
-              <SelectItem value="gemini-1.5-pro">Gemini 1.5 Pro</SelectItem>
+              <SelectItem value="gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
+              <SelectItem value="gemini-2.5-pro">Gemini 2.5 Pro</SelectItem>
               <SelectItem value="gemini-2.0-flash-exp">
                 Gemini 2.0 Flash
               </SelectItem>
@@ -134,7 +160,11 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
           </Select>
         </div>
 
-        <Button onClick={handleRun} disabled={isRunning} className="w-full">
+        <Button
+          onClick={handleRun}
+          disabled={isRunning}
+          className="bg-secondary text-white w-full cursor-pointer hover:bg-secondary/80"
+        >
           {isRunning ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -148,7 +178,7 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
           )}
         </Button>
 
-        {data.result && (
+        {/* {data.result && (
           <div className="mt-4 p-3 bg-muted/50 rounded-md border border-border">
             <p className="text-xs text-muted-foreground mb-2">Result:</p>
             <p className="text-sm whitespace-pre-wrap">{data.result}</p>
@@ -160,7 +190,7 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
             <p className="text-xs text-destructive mb-1">Error:</p>
             <p className="text-sm text-destructive">{data.error}</p>
           </div>
-        )}
+        )} */}
       </div>
 
       <Handle
@@ -182,7 +212,7 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
         position={Position.Left}
         id="images"
         style={{ top: "65%" }}
-        className="bg-purple-500! border-purple-300!"
+        className="bg-cyan-500! border-cyan-300!"
       />
 
       <Handle

@@ -22,7 +22,7 @@ function TextNode({ id, data }: NodeProps<Node<TextNodeData>>) {
           value={data.content}
           onChange={(e) => updateNodeData(id, { content: e.target.value })}
           placeholder="Enter text content..."
-          className="min-h-25 resize-none"
+          className="min-h-25 resize-none max-w-40"
         />
       </div>
 
