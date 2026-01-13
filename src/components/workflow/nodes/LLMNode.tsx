@@ -33,8 +33,6 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
 
     const incomingEdges = edges.filter((edge) => edge.target === id);
 
-    // console.log("Incoming edges: ", incomingEdges);
-
     incomingEdges.forEach((edge) => {
       const sourceNode = nodes.find((n) => n.id === edge.source);
       if (!sourceNode) return;
@@ -48,6 +46,14 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
         } else if (targetHandle === "user_message") {
           userMessage = content;
         }
+      } else if (sourceNode.type === "llm") {
+        // Handle LLM node output
+        const result = (sourceNode.data as any).result || "";
+        if (targetHandle === "system_prompt") {
+          systemPrompt = result;
+        } else if (targetHandle === "user_message") {
+          userMessage = result;
+        }
       } else if (sourceNode.type === "image") {
         const imageUrl = (sourceNode.data as any).imageUrl;
         if (imageUrl && targetHandle === "images") {
@@ -56,7 +62,7 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
       }
     });
 
-    console.log("Collected inputs: ", { systemPrompt, userMessage, images });
+    console.log("Collected Inputs:", { systemPrompt, userMessage, images });
 
     return { systemPrompt, userMessage, images };
   };
@@ -82,7 +88,7 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
     });
 
     try {
-      const response = await fetch("/api/llm/execute", {
+      const response = await fetch("/api/llm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -151,8 +157,14 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="gemini-3-pro-preview">Gemini 3 Pro</SelectItem>
+              <SelectItem value="gemini-3-flash-preview">
+                Gemini 3 Flash
+              </SelectItem>
               <SelectItem value="gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
-              <SelectItem value="gemini-2.5-pro">Gemini 2.5 Pro</SelectItem>
+              <SelectItem value="gemini-2.5-flash-lite">
+                Gemini 2.5 Flash Lite
+              </SelectItem>
               <SelectItem value="gemini-2.0-flash-exp">
                 Gemini 2.0 Flash
               </SelectItem>

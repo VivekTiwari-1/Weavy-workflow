@@ -109,7 +109,7 @@ function FlowCanvas() {
   );
 }
 
-export function Canvas() {
+export function Canvas({ workflowId }: { workflowId: string }) {
   return (
     <ReactFlowProvider>
       <FlowCanvas />

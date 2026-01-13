@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { ClerkProvider } from "@clerk/nextjs";
+import { TRPCProvider } from "@/utils/trpc";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,7 +33,7 @@ export default function RootLayout({
         >
           <SidebarProvider>
             {/* <SidebarTrigger /> */}
-            {children}
+            <TRPCProvider>{children}</TRPCProvider>
           </SidebarProvider>
         </body>
       </html>

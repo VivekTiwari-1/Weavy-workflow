@@ -17,6 +17,8 @@ export async function generateContent({
 }: GenerateContentParams) {
   const geminiModel = genAI.getGenerativeModel({ model });
 
+  console.log("Generating content with model:", model);
+
   const parts: any[] = [];
 
   // Add system prompt if provided
