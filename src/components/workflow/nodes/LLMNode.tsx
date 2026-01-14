@@ -124,15 +124,15 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
 
   return (
     <div className="bg-card border-2 border-border rounded-lg shadow-lg min-w-[320px] max-w-100">
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/50">
+      <div className="bg-secondary/50 flex items-center gap-2 px-4 py-3 border-b border-border">
         <Sparkles className="w-4 h-4 text-muted-foreground" />
         <span className="text-sm font-medium">{data.label}</span>
       </div>
 
-      <div className="p-4 space-y-4">
+      <div className="px-2 py-4 space-y-4">
         <div>
           {/* Content */}
-          <div className="text-sm text-muted-foreground mb-4 min-h-20 border border-secondary p-2">
+          <div className="max-h-[50vh] scroll-auto overflow-auto text-sm text-muted-foreground mb-4 min-h-20 border border-secondary p-2">
             {data.result ? (
               <div className="">
                 <p className="text-xs text-muted-foreground mb-2">Result:</p>
@@ -146,27 +146,25 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
           </div>
 
           {data.error && (
-            <div className="mb-4 p-3 bg-destructive/10 rounded-md border border-destructive">
-              <p className="text-xs text-destructive mb-1">Error:</p>
-              <p className="text-sm text-destructive">{data.error}</p>
+            <div className="mb-4 rounded-md">
+              <p className="text-sm text-destructive">
+                {/* {data.error.slice(0, 40)} */}
+                Something went wrong. Please try again.
+              </p>
             </div>
           )}
 
           <Select value={data.model} onValueChange={handleModelChange}>
             <SelectTrigger>
-              <SelectValue />
+              <SelectValue placeholder="Select Model" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="gemini-3-pro-preview">Gemini 3 Pro</SelectItem>
               <SelectItem value="gemini-3-flash-preview">
                 Gemini 3 Flash
               </SelectItem>
               <SelectItem value="gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
               <SelectItem value="gemini-2.5-flash-lite">
                 Gemini 2.5 Flash Lite
-              </SelectItem>
-              <SelectItem value="gemini-2.0-flash-exp">
-                Gemini 2.0 Flash
               </SelectItem>
             </SelectContent>
           </Select>
@@ -175,7 +173,7 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
         <Button
           onClick={handleRun}
           disabled={isRunning}
-          className="bg-secondary text-white w-full cursor-pointer hover:bg-secondary/80"
+          className="bg-secondary/50 text-white/70 w-full cursor-pointer hover:bg-secondary/80"
         >
           {isRunning ? (
             <>

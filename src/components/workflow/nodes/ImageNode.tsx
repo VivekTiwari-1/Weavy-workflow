@@ -38,12 +38,12 @@ function ImageNode({ id, data }: NodeProps<Node<ImageNodeData>>) {
 
   return (
     <div className="bg-card border-2 border-border rounded-lg shadow-lg min-w-70">
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/50">
+      <div className="bg-secondary/50 flex items-center gap-2 px-4 py-3 border-b border-border">
         <ImageIcon className="w-4 h-4 text-muted-foreground" />
         <span className="text-sm font-medium">{data.label}</span>
       </div>
 
-      <div className="p-4">
+      <div className="px-2 py-4">
         {preview ? (
           <div className="relative">
             <img
@@ -69,24 +69,33 @@ function ImageNode({ id, data }: NodeProps<Node<ImageNodeData>>) {
               onChange={handleFileChange}
               className="hidden"
             />
-            <Button
-              variant="outline"
-              className="w-full"
+            <div
+              className="relative flex justify-center items-center flex-col border-2 border-dashed border-border rounded-md p-6 text-sm text-muted-foreground cursor-pointer transition"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload className="w-4 h-4 mr-2" />
-              Upload Image
-            </Button>
+              <div className="z-10 flex items-center flex-col gap-2">
+                <Upload className="w-4 h-4 mr-2" />
+                Upload Image
+              </div>
+            </div>
           </div>
         )}
       </div>
 
-      <Handle
-        type="source"
-        position={Position.Right}
-        id="output"
-        className="bg-cyan-500! border-cyan-300!"
-      />
+      {/* Output Handle with Label */}
+      <div className="absolute right-0 top-1/2 translate-x-1/2 group">
+        <Handle
+          type="source"
+          position={Position.Right}
+          id="output"
+          className="!bg-cyan-500 !border-cyan-300"
+        />
+        <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+          <div className="bg-popover text-popover-foreground px-2 py-1 rounded text-xs border border-border shadow-lg whitespace-nowrap">
+            File
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

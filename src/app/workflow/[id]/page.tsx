@@ -8,16 +8,18 @@ import { useParams } from "next/navigation";
 import { useEffect } from "react";
 import { useWorkflowStore } from "@/store/workflowStore";
 import { Loader2 } from "lucide-react";
+import { set } from "zod";
 
 export default function WorkflowPage() {
   const params = useParams();
   const id = params.id as string;
 
   const { data: workflow, isLoading } = trpc.workflow.getById.useQuery({ id });
-  const { setNodes, setEdges } = useWorkflowStore();
+  const { setName, setNodes, setEdges } = useWorkflowStore();
 
   useEffect(() => {
     if (workflow) {
+      setName(workflow.name as string);
       setNodes(workflow.nodes as any);
       setEdges(workflow.edges as any);
     }
@@ -28,7 +30,7 @@ export default function WorkflowPage() {
       <div className="min-h-screen w-full flex items-center justify-center">
         <div className="flex flex-col justify-center items-center gap-2">
           <Loader2 className="w-8 h-8 animate-spin" />
-          <p className="text-sm text-gray-500">Fetching details...</p>
+          <p className="text-sm text-gray-500">Please wait...</p>
         </div>
       </div>
     );

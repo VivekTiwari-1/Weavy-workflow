@@ -35,6 +35,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import Image from "next/image";
 
 // Menu items.
 // const items = [
@@ -120,7 +121,15 @@ export function WorkflowSidebar() {
               <SidebarMenuItem>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <ChevronDown />
+                    <div className="flex gap-1 p-1 cursor-pointer items-center">
+                      <Image
+                        src="/weavy_logo.svg"
+                        width={20}
+                        height={20}
+                        alt="logo"
+                      />
+                      <ChevronDown className="h-10 w-10" />
+                    </div>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-56" align="start">
                     <DropdownMenuItem>Back to file</DropdownMenuItem>
@@ -166,7 +175,7 @@ export function WorkflowSidebar() {
                       asChild
                       onClick={() => setIsOpen(!isOpen)}
                     >
-                      <ClockFading />
+                      <ClockFading size={20} />
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 </SidebarMenu>

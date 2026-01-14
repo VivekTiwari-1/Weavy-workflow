@@ -15,6 +15,8 @@ import {
   XYPosition,
 } from "@xyflow/react";
 import { TextNodeData, ImageNodeData, LLMNodeData } from "@/types/workflow";
+import { isValidConnection, wouldCreateCycle } from "@/lib/dagValidation";
+import { toast } from "sonner";
 
 type NodeData = TextNodeData | ImageNodeData | LLMNodeData;
 
@@ -24,6 +26,7 @@ interface HistoryState {
 }
 
 interface WorkflowState {
+  name: string;
   nodes: Node<NodeData>[];
   edges: Edge[];
   history: HistoryState;
@@ -35,6 +38,7 @@ interface WorkflowState {
   addNode: (type: "text" | "image" | "llm", position: XYPosition) => void;
   updateNodeData: (nodeId: string, data: Partial<NodeData>) => void;
   deleteNode: (nodeId: string) => void;
+  setName: (value: string) => void;
   setNodes: (nodes: Node<NodeData>[]) => void;
   setEdges: (edges: Edge[]) => void;
   reset: () => void;
@@ -46,6 +50,7 @@ interface WorkflowState {
 let nodeIdCounter = 1;
 
 export const useWorkflowStore = create<WorkflowState>((set, get) => ({
+  name: "",
   nodes: [],
   edges: [],
   history: {
@@ -59,7 +64,7 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   _saveToHistory: () => {
     const { nodes, edges, history } = get();
     const newPast = [...history.past, { nodes, edges }];
-    
+
     // Keep only last 50 states to avoid memory issues
     if (newPast.length > 50) {
       newPast.shift();
@@ -117,35 +122,42 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     const sourceHandle = connection.sourceHandle;
     const targetHandle = connection.targetHandle;
 
-    // Validate: Image nodes can only connect to 'images' handle
-    if (sourceNode.type === "image" && targetHandle !== "images") {
-      console.warn("Image nodes can only connect to image inputs");
+    // Check if connection would create a cycle (DAG validation)
+    // if (wouldCreateCycle(get().edges, connection.source!, connection.target!)) {
+    //   toast.error('Connection rejected: Would create a cycle', {
+    //     description: 'Workflows must be directed acyclic graphs (no loops)',
+    //   });
+    //   return;
+    // }
+
+    // Validate type-safe connections
+    const validation = isValidConnection(
+      sourceNode,
+      targetNode,
+      sourceHandle,
+      targetHandle
+    );
+
+    if (!validation.valid) {
+      toast.error("Invalid connection", {
+        description: validation.reason,
+      });
       return;
     }
 
-    // Validate: Text nodes cannot connect to image handles
-    if (sourceNode.type === "text" && targetHandle === "images") {
-      console.warn("Text nodes cannot connect to image inputs");
+    // Check if this exact connection already exists
+    const connectionExists = get().edges.some(
+      (edge) =>
+        edge.source === connection.source &&
+        edge.target === connection.target &&
+        edge.sourceHandle === sourceHandle &&
+        edge.targetHandle === targetHandle
+    );
+
+    if (connectionExists) {
+      toast.warning("Connection already exists");
       return;
     }
-
-    // Add edge with custom styling
-    set({
-      edges: addEdge(
-        {
-          ...connection,
-          type: "default",
-          animated: true,
-          style: {
-            stroke: sourceNode.type === "image" ? "#06b6d4" : "#a855f7",
-            strokeWidth: 2,
-          },
-        },
-        get().edges
-      ),
-    });
-
-    // Save to history
 
     get()._saveToHistory();
 
@@ -263,6 +275,8 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
       canRedo: newFuture.length > 0,
     });
   },
+
+  setName: (value: string) => set({ name: value }),
 
   setNodes: (nodes) => set({ nodes }),
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow,
   Background,
@@ -20,8 +20,10 @@ import ImageNode from "./nodes/ImageNode";
 import LLMNode from "./nodes/LLMNode";
 import { useDebounce } from "@/hooks/useDebounce";
 import { trpc } from "@/utils/trpc";
-import { Redo2, Undo2 } from "lucide-react";
+import { Loader2, Redo2, Undo2 } from "lucide-react";
 import { Button } from "../ui/button";
+import { isValidConnection, wouldCreateCycle } from "@/lib/dagValidation";
+import { formatDistanceToNow } from "date-fns";
 
 const nodeTypes = {
   text: TextNode,
@@ -34,6 +36,7 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
   const reactFlowInstance = useRef<ReactFlowInstance | null>(null);
 
   const {
+    name,
     nodes,
     edges,
     canUndo,
@@ -47,21 +50,40 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
   } = useWorkflowStore();
 
   const updateWorkflow = trpc.workflow.update.useMutation();
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
-  // Debounced nodes and edges to avoid too many API calls
-  const debouncedNodes = useDebounce(nodes, 1000);
-  const debouncedEdges = useDebounce(edges, 1000);
+  // Deep serialize to catch all changes
+  const serializedState = useMemo(
+    () => JSON.stringify({ nodes, edges }),
+    [nodes, edges]
+  );
+
+  const debouncedState = useDebounce(serializedState, 1500);
 
   // Auto-save effect
   useEffect(() => {
-    if (debouncedNodes.length > 0 || debouncedEdges.length > 0) {
-      updateWorkflow.mutate({
-        id: workflowId,
-        nodes: debouncedNodes,
-        edges: debouncedEdges,
-      });
+    if (!debouncedState || nodes.length === 0) return;
+
+    try {
+      const { nodes: savedNodes, edges: savedEdges } =
+        JSON.parse(debouncedState);
+
+      updateWorkflow.mutate(
+        {
+          id: workflowId,
+          nodes: savedNodes,
+          edges: savedEdges,
+        },
+        {
+          onSuccess: () => {
+            setLastSaved(new Date());
+          },
+        }
+      );
+    } catch (error) {
+      console.error("Failed to save workflow:", error);
     }
-  }, [debouncedNodes, debouncedEdges, workflowId]);
+  }, [debouncedState, workflowId]);
 
   const onInit = useCallback((instance: ReactFlowInstance<Node<any>, Edge>) => {
     reactFlowInstance.current = instance;
@@ -119,25 +141,44 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
 
   return (
     <div ref={reactFlowWrapper} style={{ width: "100%", height: "100%" }}>
+      <div className="absolute top-3 left-28 z-10 py-1 px-4 bg-card border border-border rounded-2xl">
+        <p className="text-sm font-semibold">{name}</p>
+      </div>
       {/* Undo/Redo Buttons */}
       <div className="absolute bottom-3 left-3/5 z-10 flex gap-2">
+        <div className="flex items-center gap-2">
+          {updateWorkflow.isPending && (
+            <div className="flex items-center gap-2 bg-card px-3 py-1.5 rounded-md border border-border">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              <span className="text-xs text-muted-foreground">Saving...</span>
+            </div>
+          )}
+          {lastSaved && !updateWorkflow.isPending && (
+            <div className="flex items-center gap-2 bg-card px-3 py-1.5 rounded-md border border-border">
+              <span className="text-xs text-muted-foreground">
+                Saved {formatDistanceToNow(lastSaved, { addSuffix: true })}
+              </span>
+            </div>
+          )}
+        </div>
+
         <Button
           variant="secondary"
-          size="icon"
+          size="sm"
           onClick={undo}
           disabled={!canUndo}
           title="Undo (Ctrl+Z)"
-          className="cursor-pointer"
+          className="cursor-pointer bg-card"
         >
           <Undo2 className="w-4 h-4" />
         </Button>
         <Button
           variant="secondary"
-          size="icon"
+          size="sm"
           onClick={redo}
           disabled={!canRedo}
           title="Redo (Ctrl+Shift+Z)"
-          className="cursor-pointer"
+          className="cursor-pointer bg-card"
         >
           <Redo2 className="w-4 h-4" />
         </Button>
@@ -157,6 +198,32 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
         minZoom={0.1}
         maxZoom={4}
         fitView={false}
+        // Add connection validation
+        isValidConnection={(connection) => {
+          const sourceNode = nodes.find((n) => n.id === connection.source);
+          const targetNode = nodes.find((n) => n.id === connection.target);
+
+          if (!sourceNode || !targetNode) return false;
+
+          // Check DAG
+          if (wouldCreateCycle(edges, connection.source, connection.target)) {
+            return false;
+          }
+
+          // Check type-safe connection
+          const validation = isValidConnection(
+            sourceNode,
+            targetNode,
+            connection.sourceHandle || null,
+            connection.targetHandle || null
+          );
+
+          return validation.valid;
+        }}
+        connectionLineStyle={{
+          stroke: "#94a3b8",
+          strokeWidth: 2,
+        }}
       >
         <Background
           variant={BackgroundVariant.Dots}
