@@ -191,20 +191,6 @@ function LLMNode({ id, data, selected }: NodeProps<Node<LLMNodeData>>) {
               </>
             )}
           </Button>
-
-          {/* {data.result && (
-          <div className="mt-4 p-3 bg-muted/50 rounded-md border border-border">
-            <p className="text-xs text-muted-foreground mb-2">Result:</p>
-            <p className="text-sm whitespace-pre-wrap">{data.result}</p>
-          </div>
-        )}
-
-        {data.error && (
-          <div className="mt-4 p-3 bg-destructive/10 rounded-md border border-destructive">
-            <p className="text-xs text-destructive mb-1">Error:</p>
-            <p className="text-sm text-destructive">{data.error}</p>
-          </div>
-        )} */}
         </div>
 
         <Handle

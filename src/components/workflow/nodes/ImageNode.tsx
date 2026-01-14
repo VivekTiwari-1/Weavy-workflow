@@ -90,7 +90,7 @@ function ImageNode({ id, data, selected }: NodeProps<Node<ImageNodeData>>) {
             type="source"
             position={Position.Right}
             id="output"
-            className="!bg-cyan-500 !border-cyan-300"
+            className="bg-cyan-500! border-cyan-300!"
           />
           <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
             <div className="bg-popover text-popover-foreground px-2 py-1 rounded text-xs border border-border shadow-lg whitespace-nowrap">

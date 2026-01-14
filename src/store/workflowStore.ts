@@ -65,7 +65,7 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     const { nodes, edges, history } = get();
     const newPast = [...history.past, { nodes, edges }];
 
-    // Keep only last 50 states to avoid memory issues
+    // Keep only last 50 states
     if (newPast.length > 50) {
       newPast.shift();
     }
@@ -73,7 +73,7 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     set({
       history: {
         past: newPast,
-        future: [], // Clear future when new action is performed
+        future: [],
       },
       canUndo: true,
       canRedo: false,
@@ -123,12 +123,12 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
     const targetHandle = connection.targetHandle;
 
     // Check if connection would create a cycle (DAG validation)
-    // if (wouldCreateCycle(get().edges, connection.source!, connection.target!)) {
-    //   toast.error('Connection rejected: Would create a cycle', {
-    //     description: 'Workflows must be directed acyclic graphs (no loops)',
-    //   });
-    //   return;
-    // }
+    if (wouldCreateCycle(get().edges, connection.source!, connection.target!)) {
+      toast.error("Connection rejected: Would create a cycle", {
+        description: "Workflows must be directed acyclic graphs (no loops)",
+      });
+      return;
+    }
 
     // Validate type-safe connections
     const validation = isValidConnection(

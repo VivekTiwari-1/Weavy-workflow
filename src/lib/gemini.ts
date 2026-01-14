@@ -21,15 +21,12 @@ export async function generateContent({
 
   const parts: any[] = [];
 
-  // Add system prompt if provided
   if (systemPrompt) {
     parts.push({ text: `System: ${systemPrompt}\n\n` });
   }
 
-  // Add user message
   parts.push({ text: userMessage });
 
-  // Add images if provided
   if (images.length > 0) {
     for (const imageBase64 of images) {
       // Remove data:image/xxx;base64, prefix

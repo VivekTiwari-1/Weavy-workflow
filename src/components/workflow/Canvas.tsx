@@ -170,12 +170,10 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
 
   return (
     <div ref={reactFlowWrapper} style={{ width: "100%", height: "100%" }}>
-      {/* Workflow Name - Responsive positioning */}
       <div className="absolute top-3 left-3 md:left-28 z-10 py-1 px-3 md:px-4 bg-card border border-border rounded-2xl max-w-[calc(100%-6rem)] md:max-w-none">
         <p className="text-xs md:text-sm font-semibold truncate">{name}</p>
       </div>
 
-      {/* Undo/Redo Buttons - Responsive positioning */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 md:left-3/5 md:translate-x-0 z-10 flex gap-2 flex-wrap justify-center md:justify-start">
         <div className="flex items-center gap-2">
           {updateWorkflow.isPending && (
@@ -241,7 +239,6 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
 
           if (!sourceNode || !targetNode) return false;
 
-          // Check DAG
           if (wouldCreateCycle(edges, connection.source, connection.target)) {
             return false;
           }
@@ -260,7 +257,6 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
           stroke: "#94a3b8",
           strokeWidth: 2,
         }}
-        // Better touch support for mobile
         panOnScroll={false}
         panOnDrag={true}
         zoomOnScroll={true}
@@ -280,7 +276,7 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
           orientation="horizontal"
           showInteractive={false}
         />
-        {/* Hide MiniMap on mobile to save space */}
+
         {!isMobile && (
           <MiniMap
             nodeColor={(node) => {

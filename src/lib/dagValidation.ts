@@ -71,7 +71,6 @@ export function isValidConnection(
   const sourceType = sourceNode.type;
   const targetType = targetNode.type;
 
-  // Image nodes can only connect to image handles
   if (sourceType === "image") {
     if (!targetHandle?.startsWith("image")) {
       return {
@@ -81,7 +80,6 @@ export function isValidConnection(
     }
   }
 
-  // Text nodes cannot connect to image handles
   if (sourceType === "text" && targetHandle?.startsWith("image")) {
     return {
       valid: false,
@@ -89,7 +87,6 @@ export function isValidConnection(
     };
   }
 
-  // LLM output (text) cannot connect to image handles
   if (sourceType === "llm" && targetHandle?.startsWith("image")) {
     return {
       valid: false,
@@ -97,7 +94,6 @@ export function isValidConnection(
     };
   }
 
-  // Only LLM nodes can have inputs
   if (targetType !== "llm") {
     return {
       valid: false,

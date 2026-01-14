@@ -10,6 +10,7 @@ import {
   Sparkles,
   Menu,
   X,
+  Cross,
 } from "lucide-react";
 
 import {
@@ -128,7 +129,7 @@ export function WorkflowSidebar() {
         {/* Mobile Overlay Menu */}
         {isMobileMenuOpen && (
           <div className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm">
-            <div className="fixed right-0 top-0 h-full w-[280px] bg-card border-l border-border shadow-xl overflow-y-auto">
+            <div className="fixed right-0 top-0 h-full w-70 bg-card border-l border-border shadow-xl overflow-y-auto">
               <div className="p-4 pt-16">
                 {/* Logo and Dropdown */}
                 <div className="mb-6 flex items-center justify-between">
@@ -176,7 +177,6 @@ export function WorkflowSidebar() {
                   </DropdownMenu>
                 </div>
 
-                {/* Quick Access Section */}
                 <div className="mb-4">
                   <h2 className="text-lg font-semibold mb-3">Quick Access</h2>
                   <p className="text-sm text-muted-foreground mb-4">
@@ -184,7 +184,6 @@ export function WorkflowSidebar() {
                   </p>
                 </div>
 
-                {/* Node Types Grid */}
                 <div className="grid grid-cols-2 gap-3">
                   {nodeTypes.map((nodeType) => (
                     <NodeTypeCard
@@ -196,7 +195,6 @@ export function WorkflowSidebar() {
                   ))}
                 </div>
 
-                {/* History Button */}
                 <Button
                   variant="outline"
                   className="w-full mt-6 justify-start"
@@ -205,8 +203,8 @@ export function WorkflowSidebar() {
                     setIsMobileMenuOpen(false);
                   }}
                 >
-                  <ClockFading className="mr-2 h-4 w-4" />
-                  History
+                  <Cross className="mr-2 h-4 w-4" />
+                  Close
                 </Button>
               </div>
             </div>
@@ -216,7 +214,7 @@ export function WorkflowSidebar() {
     );
   }
 
-  // Desktop view (original)
+  // Desktop view
   return (
     <section className="relative">
       <div className="">
