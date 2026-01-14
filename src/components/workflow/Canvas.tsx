@@ -47,6 +47,7 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
     onEdgesChange,
     onConnect,
     addNode,
+    deleteNode,
   } = useWorkflowStore();
 
   const updateWorkflow = trpc.workflow.update.useMutation();
@@ -121,6 +122,29 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
   // Keyboard shortcuts for undo/redo
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      // Delete/Backspace key
+      if (event.key === "Delete") {
+        const selectedNodes = nodes.filter((node) => node.selected);
+        const selectedEdges = edges.filter((edge) => edge.selected);
+
+        if (selectedNodes.length > 0 || selectedEdges.length > 0) {
+          event.preventDefault();
+
+          // Delete selected nodes (this will also delete connected edges via store)
+          selectedNodes.forEach((node) => {
+            deleteNode(node.id);
+          });
+
+          // Delete selected edges
+          // selectedEdges.forEach((edge) => {
+          //   set({
+          //     edges: get().edges.filter((e) => e.id !== edge.id),
+          //   });
+          // });
+        }
+      }
+
+      // Undo/Redo shortcuts
       if ((event.ctrlKey || event.metaKey) && event.key === "z") {
         event.preventDefault();
         if (event.shiftKey) {
@@ -137,7 +161,7 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [undo, redo]);
+  }, [undo, redo, nodes, edges, deleteNode]);
 
   return (
     <div ref={reactFlowWrapper} style={{ width: "100%", height: "100%" }}>

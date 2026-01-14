@@ -60,9 +60,7 @@ export default function Home() {
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (confirm("Are you sure you want to delete this workflow?")) {
-      deleteWorkflow.mutate({ id });
-    }
+    deleteWorkflow.mutate({ id });
   };
 
   return (

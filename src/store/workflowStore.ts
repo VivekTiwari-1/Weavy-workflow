@@ -278,9 +278,35 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
 
   setName: (value: string) => set({ name: value }),
 
-  setNodes: (nodes) => set({ nodes }),
+  setNodes: (nodes) => {
+    // Update the counter when loading nodes from database
+    const maxCounter = getMaxCounterFromNodes(nodes);
+    if (maxCounter >= nodeIdCounter) {
+      nodeIdCounter = maxCounter + 1;
+    }
+
+    set({ nodes });
+  },
 
   setEdges: (edges) => set({ edges }),
 
   reset: () => set({ nodes: [], edges: [] }),
 }));
+
+// Add helper function to get max counter from existing nodes
+const getMaxCounterFromNodes = (nodes: Node<NodeData>[]): number => {
+  let maxCounter = 0;
+
+  nodes.forEach((node) => {
+    // Extract number from IDs like "text-1", "image-2", "llm-3"
+    const match = node.id.match(/-(\d+)$/);
+    if (match) {
+      const counter = parseInt(match[1], 10);
+      if (counter > maxCounter) {
+        maxCounter = counter;
+      }
+    }
+  });
+
+  return maxCounter;
+};

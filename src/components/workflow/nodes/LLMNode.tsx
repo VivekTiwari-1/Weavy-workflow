@@ -13,8 +13,9 @@ import {
 import { useWorkflowStore } from "@/store/workflowStore";
 import { LLMNodeData } from "@/types/workflow";
 import { Sparkles, Loader2 } from "lucide-react";
+import { NodeWrapper } from "../NodeWrapper";
 
-function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
+function LLMNode({ id, data, selected }: NodeProps<Node<LLMNodeData>>) {
   const updateNodeData = useWorkflowStore((state) => state.updateNodeData);
   const { getEdges, getNodes } = useReactFlow();
   const [isRunning, setIsRunning] = useState(false);
@@ -123,72 +124,75 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
   };
 
   return (
-    <div className="bg-card border-2 border-border rounded-lg shadow-lg min-w-[320px] max-w-100">
-      <div className="bg-secondary/50 flex items-center gap-2 px-4 py-3 border-b border-border">
-        <Sparkles className="w-4 h-4 text-muted-foreground" />
-        <span className="text-sm font-medium">{data.label}</span>
-      </div>
-
-      <div className="px-2 py-4 space-y-4">
-        <div>
-          {/* Content */}
-          <div className="max-h-[50vh] scroll-auto overflow-auto text-sm text-muted-foreground mb-4 min-h-20 border border-secondary p-2">
-            {data.result ? (
-              <div className="">
-                <p className="text-xs text-muted-foreground mb-2">Result:</p>
-                <p className="text-sm text-foreground whitespace-pre-wrap">
-                  {data.result}
-                </p>
-              </div>
-            ) : (
-              <p>The generated text will appear here</p>
-            )}
-          </div>
-
-          {data.error && (
-            <div className="mb-4 rounded-md">
-              <p className="text-sm text-destructive">
-                {/* {data.error.slice(0, 40)} */}
-                Something went wrong. Please try again.
-              </p>
-            </div>
-          )}
-
-          <Select value={data.model} onValueChange={handleModelChange}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select Model" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="gemini-3-flash-preview">
-                Gemini 3 Flash
-              </SelectItem>
-              <SelectItem value="gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
-              <SelectItem value="gemini-2.5-flash-lite">
-                Gemini 2.5 Flash Lite
-              </SelectItem>
-            </SelectContent>
-          </Select>
+    <NodeWrapper id={id} selected={selected}>
+      <div className="bg-card border-2 border-border rounded-lg shadow-lg min-w-[320px] max-w-100">
+        <div className="bg-secondary/50 flex items-center gap-2 px-4 py-3 border-b border-border">
+          <Sparkles className="w-4 h-4 text-muted-foreground" />
+          <span className="text-sm font-medium">{data.label}</span>
         </div>
 
-        <Button
-          onClick={handleRun}
-          disabled={isRunning}
-          className="bg-secondary/50 text-white/70 w-full cursor-pointer hover:bg-secondary/80"
-        >
-          {isRunning ? (
-            <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Running...
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-4 h-4 mr-2" />
-              Run Model
-            </>
-          )}
-        </Button>
+        <div className="px-2 py-4 space-y-4">
+          <div>
+            {/* Content */}
+            <div className="max-h-[50vh] scroll-auto overflow-auto text-sm text-muted-foreground mb-4 min-h-20 border border-secondary p-2">
+              {data.result ? (
+                <div className="">
+                  <p className="text-xs text-muted-foreground mb-2">Result:</p>
+                  <p className="text-sm text-foreground whitespace-pre-wrap">
+                    {data.result}
+                  </p>
+                </div>
+              ) : (
+                <p>The generated text will appear here</p>
+              )}
+            </div>
 
-        {/* {data.result && (
+            {data.error && (
+              <div className="mb-4 rounded-md">
+                <p className="text-sm text-destructive">
+                  {/* {data.error.slice(0, 40)} */}
+                  Something went wrong. Please try again.
+                </p>
+              </div>
+            )}
+
+            <Select value={data.model} onValueChange={handleModelChange}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select Model" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="gemini-3-flash-preview">
+                  Gemini 3 Flash
+                </SelectItem>
+                <SelectItem value="gemini-2.5-flash">
+                  Gemini 2.5 Flash
+                </SelectItem>
+                <SelectItem value="gemini-2.5-flash-lite">
+                  Gemini 2.5 Flash Lite
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Button
+            onClick={handleRun}
+            disabled={isRunning}
+            className="bg-secondary/50 text-white/70 w-full cursor-pointer hover:bg-secondary/80"
+          >
+            {isRunning ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Running...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4 mr-2" />
+                Run Model
+              </>
+            )}
+          </Button>
+
+          {/* {data.result && (
           <div className="mt-4 p-3 bg-muted/50 rounded-md border border-border">
             <p className="text-xs text-muted-foreground mb-2">Result:</p>
             <p className="text-sm whitespace-pre-wrap">{data.result}</p>
@@ -201,37 +205,38 @@ function LLMNode({ id, data }: NodeProps<Node<LLMNodeData>>) {
             <p className="text-sm text-destructive">{data.error}</p>
           </div>
         )} */}
+        </div>
+
+        <Handle
+          type="target"
+          position={Position.Left}
+          id="user_message"
+          style={{ top: "50%" }}
+          className="bg-purple-500! border-purple-300!"
+        />
+        <Handle
+          type="target"
+          position={Position.Left}
+          id="system_prompt"
+          style={{ top: "35%" }}
+          className="bg-purple-500! border-purple-300!"
+        />
+        <Handle
+          type="target"
+          position={Position.Left}
+          id="images"
+          style={{ top: "65%" }}
+          className="bg-cyan-500! border-cyan-300!"
+        />
+
+        <Handle
+          type="source"
+          position={Position.Right}
+          id="output"
+          className="bg-purple-500! border-purple-300!"
+        />
       </div>
-
-      <Handle
-        type="target"
-        position={Position.Left}
-        id="system_prompt"
-        style={{ top: "35%" }}
-        className="bg-purple-500! border-purple-300!"
-      />
-      <Handle
-        type="target"
-        position={Position.Left}
-        id="user_message"
-        style={{ top: "50%" }}
-        className="bg-purple-500! border-purple-300!"
-      />
-      <Handle
-        type="target"
-        position={Position.Left}
-        id="images"
-        style={{ top: "65%" }}
-        className="bg-cyan-500! border-cyan-300!"
-      />
-
-      <Handle
-        type="source"
-        position={Position.Right}
-        id="output"
-        className="bg-purple-500! border-purple-300!"
-      />
-    </div>
+    </NodeWrapper>
   );
 }
 
