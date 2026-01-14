@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { devtools } from "zustand/middleware";
 import {
   Connection,
   Edge,
@@ -17,9 +18,17 @@ import { TextNodeData, ImageNodeData, LLMNodeData } from "@/types/workflow";
 
 type NodeData = TextNodeData | ImageNodeData | LLMNodeData;
 
+interface HistoryState {
+  past: Array<{ nodes: Node<NodeData>[]; edges: Edge[] }>;
+  future: Array<{ nodes: Node<NodeData>[]; edges: Edge[] }>;
+}
+
 interface WorkflowState {
   nodes: Node<NodeData>[];
   edges: Edge[];
+  history: HistoryState;
+  canUndo: boolean;
+  canRedo: boolean;
   onNodesChange: OnNodesChange;
   onEdgesChange: OnEdgesChange;
   onConnect: OnConnect;
@@ -29,6 +38,9 @@ interface WorkflowState {
   setNodes: (nodes: Node<NodeData>[]) => void;
   setEdges: (edges: Edge[]) => void;
   reset: () => void;
+  undo: () => void;
+  redo: () => void;
+  _saveToHistory: () => void;
 }
 
 let nodeIdCounter = 1;
@@ -36,14 +48,61 @@ let nodeIdCounter = 1;
 export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   nodes: [],
   edges: [],
+  history: {
+    past: [],
+    future: [],
+  },
+  canUndo: false,
+  canRedo: false,
+
+  // Helper to save to history
+  _saveToHistory: () => {
+    const { nodes, edges, history } = get();
+    const newPast = [...history.past, { nodes, edges }];
+    
+    // Keep only last 50 states to avoid memory issues
+    if (newPast.length > 50) {
+      newPast.shift();
+    }
+
+    set({
+      history: {
+        past: newPast,
+        future: [], // Clear future when new action is performed
+      },
+      canUndo: true,
+      canRedo: false,
+    });
+  },
 
   onNodesChange: (changes: NodeChange[]) => {
+    // Save current state before applying changes
+    const shouldSaveHistory = changes.some(
+      (change) =>
+        change.type === "add" ||
+        change.type === "remove" ||
+        (change.type === "position" && change.dragging === false)
+    );
+
+    if (shouldSaveHistory) {
+      get()._saveToHistory();
+    }
+
     set({
       nodes: applyNodeChanges(changes, get().nodes) as Node<NodeData>[],
     });
   },
 
   onEdgesChange: (changes: EdgeChange[]) => {
+    // Save current state before applying changes
+    const shouldSaveHistory = changes.some(
+      (change) => change.type === "add" || change.type === "remove"
+    );
+
+    if (shouldSaveHistory) {
+      get()._saveToHistory();
+    }
+
     set({
       edges: applyEdgeChanges(changes, get().edges),
     });
@@ -85,9 +144,30 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
         get().edges
       ),
     });
+
+    // Save to history
+
+    get()._saveToHistory();
+
+    set({
+      edges: addEdge(
+        {
+          ...connection,
+          type: "default",
+          animated: true,
+          style: {
+            stroke: sourceNode.type === "image" ? "#06b6d4" : "#a855f7",
+            strokeWidth: 2,
+          },
+        },
+        get().edges
+      ),
+    });
   },
 
   addNode: (type, position) => {
+    get()._saveToHistory();
+
     const id = `${type}-${nodeIdCounter++}`;
 
     let data: NodeData;
@@ -134,11 +214,53 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   },
 
   deleteNode: (nodeId) => {
+    get()._saveToHistory();
+
     set({
       nodes: get().nodes.filter((node) => node.id !== nodeId),
       edges: get().edges.filter(
         (edge) => edge.source !== nodeId && edge.target !== nodeId
       ),
+    });
+  },
+
+  undo: () => {
+    const { history, nodes, edges } = get();
+
+    if (history.past.length === 0) return;
+
+    const previous = history.past[history.past.length - 1];
+    const newPast = history.past.slice(0, history.past.length - 1);
+
+    set({
+      nodes: previous.nodes,
+      edges: previous.edges,
+      history: {
+        past: newPast,
+        future: [{ nodes, edges }, ...history.future],
+      },
+      canUndo: newPast.length > 0,
+      canRedo: true,
+    });
+  },
+
+  redo: () => {
+    const { history, nodes, edges } = get();
+
+    if (history.future.length === 0) return;
+
+    const next = history.future[0];
+    const newFuture = history.future.slice(1);
+
+    set({
+      nodes: next.nodes,
+      edges: next.edges,
+      history: {
+        past: [...history.past, { nodes, edges }],
+        future: newFuture,
+      },
+      canUndo: true,
+      canRedo: newFuture.length > 0,
     });
   },
 

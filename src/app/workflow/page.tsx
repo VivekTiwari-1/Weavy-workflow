@@ -30,6 +30,9 @@ export default function Home() {
   const router = useRouter();
   const { user } = useUser();
 
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [workflowName, setWorkflowName] = useState("");
+
   const { data: workflows, isLoading } = trpc.workflow.getAll.useQuery();
 
   const createWorkflow = trpc.workflow.create.useMutation({
@@ -45,9 +48,14 @@ export default function Home() {
   });
 
   const handleCreateNew = () => {
+    if (!workflowName.trim()) {
+      return;
+    }
     createWorkflow.mutate({
-      name: "My First Weavy",
+      name: workflowName,
     });
+    setWorkflowName("");
+    setIsCreateDialogOpen(false);
   };
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
@@ -68,8 +76,8 @@ export default function Home() {
           </div>
           <Button
             size={"sm"}
-            className="w-full justify-center rounded-2xl bg-yellow-100 mb-4"
-            onClick={handleCreateNew}
+            className="w-full justify-center bg-yellow-100 hover:bg-yellow-100/80 cursor-pointer mb-4"
+            onClick={() => setIsCreateDialogOpen(true)}
             disabled={createWorkflow.isPending}
           >
             <Plus className="w-4 h-4 mr-2" />
@@ -90,9 +98,9 @@ export default function Home() {
             <h1 className="text-sm">{user?.fullName}'s Workspace</h1>
             <Button
               size={"sm"}
-              onClick={handleCreateNew}
+              onClick={() => setIsCreateDialogOpen(true)}
               disabled={createWorkflow.isPending}
-              className="bg-yellow-100 rounded-2xl"
+              className="bg-yellow-100 hover:bg-yellow-100/80 cursor-pointer"
             >
               {createWorkflow.isPending ? (
                 <>
@@ -198,6 +206,58 @@ export default function Home() {
           </div>
         </main>
       </div>
+      {/* Create Workflow Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create New Workflow</DialogTitle>
+            <DialogDescription>
+              Enter a name for your new workflow
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Workflow Name</Label>
+              <Input
+                id="name"
+                placeholder="My Workflow"
+                value={workflowName}
+                onChange={(e) => setWorkflowName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    handleCreateNew();
+                  }
+                }}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsCreateDialogOpen(false);
+                setWorkflowName("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCreateNew}
+              disabled={!workflowName.trim() || createWorkflow.isPending}
+              className="bg-yellow-100 text-black cursor-pointer"
+            >
+              {createWorkflow.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

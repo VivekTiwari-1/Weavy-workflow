@@ -25,8 +25,11 @@ export default function WorkflowPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <Loader2 className="w-8 h-8 animate-spin" />
+      <div className="min-h-screen w-full flex items-center justify-center">
+        <div className="flex flex-col justify-center items-center gap-2">
+          <Loader2 className="w-8 h-8 animate-spin" />
+          <p className="text-sm text-gray-500">Fetching details...</p>
+        </div>
       </div>
     );
   }
