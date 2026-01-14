@@ -34,6 +34,7 @@ const nodeTypes = {
 function FlowCanvas({ workflowId }: { workflowId: string }) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const reactFlowInstance = useRef<ReactFlowInstance | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
 
   const {
     name,
@@ -52,6 +53,17 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
 
   const updateWorkflow = trpc.workflow.update.useMutation();
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+
+  // Check if mobile on mount and resize
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   // Deep serialize to catch all changes
   const serializedState = useMemo(
@@ -123,7 +135,7 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       // Delete/Backspace key
-      if (event.key === "Delete") {
+      if (event.key === "Delete" || event.key === "Backspace") {
         const selectedNodes = nodes.filter((node) => node.selected);
         const selectedEdges = edges.filter((edge) => edge.selected);
 
@@ -134,13 +146,6 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
           selectedNodes.forEach((node) => {
             deleteNode(node.id);
           });
-
-          // Delete selected edges
-          // selectedEdges.forEach((edge) => {
-          //   set({
-          //     edges: get().edges.filter((e) => e.id !== edge.id),
-          //   });
-          // });
         }
       }
 
@@ -165,22 +170,29 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
 
   return (
     <div ref={reactFlowWrapper} style={{ width: "100%", height: "100%" }}>
-      <div className="absolute top-3 left-28 z-10 py-1 px-4 bg-card border border-border rounded-2xl">
-        <p className="text-sm font-semibold">{name}</p>
+      {/* Workflow Name - Responsive positioning */}
+      <div className="absolute top-3 left-3 md:left-28 z-10 py-1 px-3 md:px-4 bg-card border border-border rounded-2xl max-w-[calc(100%-6rem)] md:max-w-none">
+        <p className="text-xs md:text-sm font-semibold truncate">{name}</p>
       </div>
-      {/* Undo/Redo Buttons */}
-      <div className="absolute bottom-3 left-3/5 z-10 flex gap-2">
+
+      {/* Undo/Redo Buttons - Responsive positioning */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 md:left-3/5 md:translate-x-0 z-10 flex gap-2 flex-wrap justify-center md:justify-start">
         <div className="flex items-center gap-2">
           {updateWorkflow.isPending && (
-            <div className="flex items-center gap-2 bg-card px-3 py-1.5 rounded-md border border-border">
+            <div className="flex items-center gap-2 bg-card px-2 md:px-3 py-1.5 rounded-md border border-border">
               <Loader2 className="w-3 h-3 animate-spin" />
-              <span className="text-xs text-muted-foreground">Saving...</span>
+              <span className="text-xs text-muted-foreground hidden sm:inline">
+                Saving...
+              </span>
             </div>
           )}
           {lastSaved && !updateWorkflow.isPending && (
-            <div className="flex items-center gap-2 bg-card px-3 py-1.5 rounded-md border border-border">
-              <span className="text-xs text-muted-foreground">
+            <div className="flex items-center gap-2 bg-card px-2 md:px-3 py-1.5 rounded-md border border-border">
+              <span className="text-xs text-muted-foreground hidden sm:inline">
                 Saved {formatDistanceToNow(lastSaved, { addSuffix: true })}
+              </span>
+              <span className="text-xs text-muted-foreground sm:hidden">
+                Saved
               </span>
             </div>
           )}
@@ -188,21 +200,21 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
 
         <Button
           variant="secondary"
-          size="sm"
+          size={isMobile ? "icon" : "sm"}
           onClick={undo}
           disabled={!canUndo}
           title="Undo (Ctrl+Z)"
-          className="cursor-pointer bg-card"
+          className="cursor-pointer bg-card h-8 w-8 md:w-auto md:h-auto"
         >
           <Undo2 className="w-4 h-4" />
         </Button>
         <Button
           variant="secondary"
-          size="sm"
+          size={isMobile ? "icon" : "sm"}
           onClick={redo}
           disabled={!canRedo}
           title="Redo (Ctrl+Shift+Z)"
-          className="cursor-pointer bg-card"
+          className="cursor-pointer bg-card h-8 w-8 md:w-auto md:h-auto"
         >
           <Redo2 className="w-4 h-4" />
         </Button>
@@ -218,7 +230,7 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
         onDrop={onDrop}
         onDragOver={onDragOver}
         nodeTypes={nodeTypes}
-        defaultViewport={{ x: 0, y: 0, zoom: 1 }}
+        defaultViewport={{ x: 0, y: 0, zoom: isMobile ? 0.5 : 1 }}
         minZoom={0.1}
         maxZoom={4}
         fitView={false}
@@ -248,33 +260,44 @@ function FlowCanvas({ workflowId }: { workflowId: string }) {
           stroke: "#94a3b8",
           strokeWidth: 2,
         }}
+        // Better touch support for mobile
+        panOnScroll={false}
+        panOnDrag={true}
+        zoomOnScroll={true}
+        zoomOnPinch={true}
+        zoomOnDoubleClick={!isMobile}
+        selectNodesOnDrag={true}
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={20}
+          gap={isMobile ? 15 : 20}
           size={1}
           color="#2a2a2a"
         />
         <Controls
           position="bottom-center"
-          className="flex flex-row bg-secondary text-black rounded-lg p-1 gap-1"
+          className="flex flex-row bg-secondary text-black rounded-lg p-1 gap-1 scale-90 md:scale-100"
           orientation="horizontal"
+          showInteractive={false}
         />
-        <MiniMap
-          nodeColor={(node) => {
-            switch (node.type) {
-              case "text":
-                return "#a855f7";
-              case "image":
-                return "#06b6d4";
-              case "llm":
-                return "#eab308";
-              default:
-                return "#94a3b8";
-            }
-          }}
-          className="bg-card! border-border!"
-        />
+        {/* Hide MiniMap on mobile to save space */}
+        {!isMobile && (
+          <MiniMap
+            nodeColor={(node) => {
+              switch (node.type) {
+                case "text":
+                  return "#a855f7";
+                case "image":
+                  return "#06b6d4";
+                case "llm":
+                  return "#eab308";
+                default:
+                  return "#94a3b8";
+              }
+            }}
+            className="bg-card! border-border!"
+          />
+        )}
       </ReactFlow>
     </div>
   );
